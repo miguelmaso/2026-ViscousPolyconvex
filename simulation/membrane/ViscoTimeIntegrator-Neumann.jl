@@ -254,7 +254,7 @@ problem_data = let
   xdivisions = 7
   hrefinement = 1
   prefinement = 2
-  t_end = 1.0
+  t_end = 5.0
   velocity = 0.1
   Δt = 0.2 * thick / (prefinement * hrefinement * velocity)
 

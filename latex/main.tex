@@ -121,6 +121,63 @@ With two branches the ensemble stays within a narrow band around the measured cy
 \paragraph{Reproducibility.}
 The whole section is produced by the script \texttt{calibration/VHB49/Calibration.jl} of the repository~\cite{Repo} from the CSV data distributed with it, using Julia~1.12, HyperCalibration.jl~v0.0.3 and HyperFEM.jl~v0.0.6~\cite{HyperFEM}. It runs in about a minute on a laptop and returns the values of Table~\ref{tab:calibration} in every run.
 
+% ---------------------------------------------------------------------
+\subsection{Alternative dataset (preliminary)}\label{sec:calibration-liao}
+% ---------------------------------------------------------------------
+
+\paragraph{Motivation and data.}
+The rates of~\cite{Hossain2012} ($\dot\lambda\le0.05\,\mathrm{s^{-1}}$) only identify slow branches, and the resulting viscous dissipation in the membrane of Section~\ref{sec:example} is small (4\% of the injected energy after 1\,s).
+As a first step towards a more dissipative calibration, the same procedure is applied to the VHB 4910 tests of~\cite{Liao2020} at room temperature (293\,K), which reach $\dot\lambda=0.1\,\mathrm{s^{-1}}$.
+The dataset is incomplete: $\lambda_{\max}=2$ and $3$ are only available at the highest rate, and the unloading branch at $\lambda_{\max}=2$ is only partially digitised. The values below are therefore provisional and will be replaced once the remaining records are included.
+
+\paragraph{Results.}
+Table~\ref{tab:calibration-liao} reports the parameters for two and three branches, identified with the same model, loss function and uncertainty estimator as above (and the same fixed seed).
+
+\begin{table}[ht]
+  \centering
+  \caption{Provisional parameters of VHB 4910 calibrated with the 293\,K data of~\cite{Liao2020}. Branches are numbered by increasing relaxation time. Coefficients of determination: $R^2=0.938$ (step~1), $R^2=0.988$ (two branches) and $R^2=0.991$ (three branches).}
+  \label{tab:calibration-liao}
+  \small
+  \begin{tabular}{l c r c r}
+    \toprule
+    & \multicolumn{2}{c}{Two branches} & \multicolumn{2}{c}{Three branches} \\
+    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
+    Parameter & Estimate $\pm$ margin & Rel.\ err.\ [\%] & Estimate $\pm$ margin & Rel.\ err.\ [\%] \\
+    \midrule
+    \multicolumn{5}{l}{\textit{Step 1: Equilibrium term (neo-Hookean)}} \\
+    $\mu_e$ [kPa]  & \multicolumn{4}{c}{$16.9 \pm 1.7$ \quad (10.3\%)} \\
+    \midrule
+    \multicolumn{5}{l}{\textit{Step 2: Non-equilibrium terms (neo-Hookean branches)}} \\
+    $\mu_1$ [kPa]  & ---             & ---  & $70 \pm 320$     & 457 \\
+    $\tau_1$ [s]   & ---             & ---  & $0.20 \pm 1.3$   & 681 \\
+    $\mu_2$ [kPa]  & $36.8 \pm 4.9$  & 13.4 & $35.3 \pm 17$    & 48.8 \\
+    $\tau_2$ [s]   & $9.32 \pm 4.9$  & 52.9 & $5.29 \pm 2.6$   & 49.0 \\
+    $\mu_3$ [kPa]  & $12.2 \pm 4.8$  & 39.7 & $17.6 \pm 3.2$   & 18.3 \\
+    $\tau_3$ [s]   & $265 \pm 240$   & 89.8 & $140 \pm 36$     & 25.7 \\
+    \midrule
+    $\mu_0=\mu_e+\sum_i\mu_i$ [kPa] & $65.9$ & & $139.8$ & \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[ht]
+  \centering
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \includegraphics[width=\linewidth]{figures/VHB49/liao2020_equilibrium.pdf}
+    \caption{Quasi-static (step 1).}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \includegraphics[width=\linewidth]{figures/VHB49/liao2020_fixed_stretch.pdf}
+    \caption{$\lambda_{\max}=4$, three rates.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \includegraphics[width=\linewidth]{figures/VHB49/liao2020_fixed_rate.pdf}
+    \caption{$\dot\lambda=0.1\,\mathrm{s^{-1}}$; $\lambda_{\max}=2,\,3,\,4$.}
+  \end{subfigure}
+  \caption{Two-branch model of Table~\ref{tab:calibration-liao} (lines) versus the 293\,K data of~\cite{Liao2020} (markers).}
+  \label{fig:calibration-liao}
+\end{figure}
+
 % =====================================================================
 \section{Numerical example}\label{sec:example}
 % =====================================================================
@@ -159,13 +216,20 @@ The kinetic energy $K$, the stored energy $\mathcal{E}$, the accumulated viscous
   \end{gathered}
 \end{equation}
 are monitored at every step and must satisfy $K+\mathcal{E}+D=W_{\mathrm{ext}}$.
-Figure~\ref{fig:energy} shows that the pulse contributes $W_{\mathrm{ext}}=220\,\mu$J during $t\le0.1$\,s. Afterwards the membrane is isolated: energy is continuously exchanged between its kinetic and elastic parts, while the dissipation grows monotonically, up to $D=9.1\,\mu$J at $t=1$\,s, 4\% of the injected energy. The balance residual $|K+\mathcal{E}+D-W_{\mathrm{ext}}|$ grows linearly in time and stays below $2.9\,\mu$J, i.e.\ below 1.3\% of the injected energy, over the 1000 steps. It is a discretisation error of second order: dividing $\Delta t$ by two and by four reduces it to $0.95$ and $0.19\,\mu$J, while the dissipation converges to $9.23\,\mu$J.
+Figure~\ref{fig:energy} shows that the pulse contributes $W_{\mathrm{ext}}=220\,\mu$J during $t\le0.1$\,s. Afterwards the membrane is isolated: energy is continuously exchanged between its kinetic and elastic parts, while the dissipation grows monotonically, up to $D=9.1\,\mu$J at $t=1$\,s, 4\% of the injected energy. The balance residual $|K+\mathcal{E}+D-W_{\mathrm{ext}}|$ grows linearly in time and stays below $2.9\,\mu$J, i.e.\ below 1.3\% of the injected energy, over the 1000 steps. It is a discretisation error of second order: dividing $\Delta t$ by two and by four reduces it to $0.95$ and $0.19\,\mu$J, while the dissipation converges to $9.23\,\mu$J. Figure~\ref{fig:energy_5} presents and alternative setup with half length and simulated time up to $5$\,s.
 
 \begin{figure}[htb]
   \centering
   \includegraphics[width=0.75\linewidth]{figures/energy_balance.pdf}
   \caption{Energy balance: accumulated dissipation $D$, kinetic energy $K$ and stored energy $\mathcal{E}$ (stacked areas) versus the external work $W_{\mathrm{ext}}$ (dotted line). The discrepancy of the total energy is a discretisation error.}
   \label{fig:energy}
+\end{figure}
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/energy_balance_5s.pdf}
+  \caption{Alternative setup: half dimensions and 5s. Energy balance: accumulated dissipation $D$, kinetic energy $K$ and stored energy $\mathcal{E}$ (stacked areas) versus the external work $W_{\mathrm{ext}}$ (dotted line). The discrepancy of the total energy is a discretisation error.}
+  \label{fig:energy_5}
 \end{figure}
 
 \paragraph{Deformation.}
@@ -186,6 +250,7 @@ The example is produced by the script \texttt{simulation/\allowbreak ViscoTimeIn
 \begin{thebibliography}{9}
 \small
 \bibitem{Hossain2012} M.~Hossain, D.~K.~Vu, P.~Steinmann, Experimental study and numerical modelling of VHB 4910 polymer, \emph{Comput.\ Mater.\ Sci.} 59 (2012) 65--74. \href{https://doi.org/10.1016/j.commatsci.2012.02.027}{doi:10.1016/j.commatsci.2012.02.027}.
+\bibitem{Liao2020} Z.~Liao, M.~Hossain, X.~Yao, M.~Mehnert, P.~Steinmann, On thermo-viscoelastic experimental characterization and numerical modelling of VHB polymer, \emph{Int.\ J.\ Non-Linear Mech.} 118 (2020) 103263. \href{https://doi.org/10.1016/j.ijnonlinmec.2019.103263}{doi:10.1016/j.ijnonlinmec.2019.103263}.
 \bibitem{WPD} A.~Rohatgi, WebPlotDigitizer v5.2, \url{https://automeris.io}.
 \bibitem{Optim} P.~K.~Mogensen, A.~N.~Riseth, Optim: A mathematical optimization package for Julia, \emph{J.\ Open Source Softw.} 3 (24) (2018) 615.
 \bibitem{Cameron2015} A.~C.~Cameron, D.~L.~Miller, A practitioner's guide to cluster-robust inference, \emph{J.\ Hum.\ Resour.} 50 (2) (2015) 317--372.
