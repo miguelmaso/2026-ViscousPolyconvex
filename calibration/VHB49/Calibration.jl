@@ -39,8 +39,8 @@ const YLABEL = "Nominal stress $(L"P_{11}") [$(UNITS)]"
 
 ## Load data
 
-# quasi_static_set = CSV.read(joinpath(DATA_DIR, "quasi-static.csv"), UniaxialQuasiStaticTest)
-# cyclic_loading_set = CSV.read(joinpath(DATA_DIR, "cyclic-loading.csv"), UniaxialCyclicLoadingTest)
+# quasi_static_set = CSV.read(joinpath(DATA_DIR, "hossain_2012/quasi-static.csv"), UniaxialQuasiStaticTest)
+# cyclic_loading_set = CSV.read(joinpath(DATA_DIR, "hossain_2012/cyclic-loading.csv"), UniaxialCyclicLoadingTest)
 
 quasi_static_set = CSV.read(joinpath(DATA_DIR, "liao_2020/quasi-static.csv"), UniaxialQuasiStaticTest)
 cyclic_loading_set = CSV.read(joinpath(DATA_DIR, "liao_2020/cyclic-loading-293.csv"), UniaxialCyclicLoadingTest)
