@@ -35,148 +35,128 @@
 % =====================================================================
 
 \paragraph{Experimental data.}
-The model is calibrated against the uniaxial tests on VHB 4910 reported in~\cite{Hossain2012}, digitised with~\cite{WPD}. Two datasets are used:
+The model is calibrated at the reference temperature against two sources that cover complementary time scales.
+The uniaxial tests on VHB 4910 reported in~\cite{Hossain2012}, digitised with~\cite{WPD}, provide the finite-strain response at low rates:
 (i)~two quasi-static loading curves up to $\lambda=5$ (22 points), which characterise the equilibrium response, and
 (ii)~eleven single loading--unloading cycles at constant stretch rates $\dot\lambda\in\{0.01,0.03,0.05\}\,\mathrm{s^{-1}}$ and maximum stretches $\lambda_{\max}\in\{1.5,2.0,2.5,3.0\}$ (1158 points), with test durations between 17\,s and 357\,s.
+The short time scales, out of reach of these rates, are provided by
+(iii)~the storage modulus of VHB 4910 measured in oscillatory shear at 23\,$^\circ$C in~\cite{Molberg2009}. The measurement is isothermal, so no time--temperature superposition is involved. The modulus is taken from the power law fitted by the authors below 2\,Hz, $3G'(f)=46.3+290.2\,f^{0.423}$ (kPa, $f$ in Hz), sampled at 25 logarithmically spaced frequencies between 1\,mHz and 1\,Hz.
 
 \paragraph{Model and test kinematics.}
 The generalised Maxwell model combines a neo-Hookean equilibrium term, with shear modulus $\mu_e$, and $n$ viscous polyconvex branches, each characterised by a shear modulus $\mu_i$ and a relaxation time $\tau_i$.
 Every test is reproduced at a single material point under homogeneous incompressible uniaxial tension, $\F=\mathrm{diag}(\lambda,\lambda^{-1/2},\lambda^{-1/2})$, with the hydrostatic pressure fixed by the traction-free lateral faces; the predicted nominal stress $P_{11}$ is compared with the measured one.
 The internal variables are integrated with the time step $\Delta t=\Delta\lambda/\dot\lambda$ dictated by the stretch rate, using the \emph{same} constitutive routines and return mapping (HyperFEM) as the finite element simulation of Section~\ref{sec:example}. No constitutive law is re-implemented between calibration and simulation.
+At small strain the model reduces to the linear generalised Maxwell solid, so the same parameters determine the storage modulus,
+\begin{equation}\label{eq:storage}
+  G'(\omega)=\mu_e+\sum_{i=1}^{n}\mu_i\,\frac{(\omega\tau_i)^2}{1+(\omega\tau_i)^2},\qquad \omega=2\pi f .
+\end{equation}
 
 \paragraph{Two-step identification.}
-The parameters minimise the normalised mean squared error over the $M$ curves of each dataset,
-\begin{equation}
+The parameters minimise the normalised mean squared error over the $M$ curves of each uniaxial dataset,
+\begin{equation}\label{eq:loss}
   \mathcal{L}(\bm{p}) = \frac{1}{M}\sum_{k=1}^{M}\frac{1}{N_k}\sum_{j=1}^{N_k}
   \left(\frac{P^{\mathrm{exp}}_{k,j}-P_{k,j}(\bm{p})}{\max_j |P^{\mathrm{exp}}_{k,j}|}\right)^2,
 \end{equation}
 in two sequential steps:
-\textbf{Step 1}, $\mu_e$ is fitted to the quasi-static curves (Nelder--Mead);
-\textbf{Step 2}, with $\mu_e$ fixed, the branch parameters $\{\mu_i,\tau_i\}_{i=1}^{n}$ are fitted simultaneously to the eleven cycles with a gradient-free, global particle swarm optimiser~\cite{Optim}. The seed of the random number generator is fixed in the script, so that both the swarm and the sampling below return the same values in every run.
+\textbf{Step 1}, $\mu_e$ is fitted to the quasi-static curves (Nelder--Mead~\cite{Optim});
+\textbf{Step 2}, with $\mu_e$ fixed, the parameters of three branches, $\{\mu_i,\tau_i\}_{i=1}^{3}$, are fitted simultaneously.
+Step~2 uses the cycles and the storage modulus with equal weight,
+\begin{equation}
+  \mathcal{L}_2(\bm{p}) = \frac{1}{2}\,\mathcal{L}(\bm{p}) + \frac{1}{2N_f}\sum_{j=1}^{N_f}\left(\frac{G'(f_j;\bm{p})}{G'^{\,\mathrm{exp}}(f_j)}-1\right)^2,
+\end{equation}
+and is solved by a Levenberg--Marquardt method on the logarithm of the parameters, which enforces $\mu_i,\tau_i>0$, from 20 random starting points. Fifteen of them reach the same optimum, the best one found.
+The seed of the random number generator is fixed in the script, so that every run returns the same values.
 
 \paragraph{Uncertainty.}
-With the residual Jacobian $\bm{J}=\partial\bm{r}/\partial\bm{p}$ (central differences), the parameter covariance is estimated by the cluster-robust (sandwich) estimator~\cite{Cameron2015}
+In step~1 and in the fits to the cycles alone shown below for comparison, with the residual Jacobian $\bm{J}=\partial\bm{r}/\partial\bm{p}$ (central differences), the parameter covariance is estimated by the cluster-robust (sandwich) estimator~\cite{Cameron2015}
 \begin{equation}
   \bm{\Sigma} = \frac{M}{M-1}\,(\bm{J}^{T}\bm{J})^{-1}\Big(\sum_{k=1}^{M}\bm{J}_k^{T}\bm{r}_k\bm{r}_k^{T}\bm{J}_k\Big)(\bm{J}^{T}\bm{J})^{-1},
 \end{equation}
 where residuals are clustered by experimental curve to account for their correlation along each curve.
-Table~\ref{tab:calibration} reports the half-width of the 95\% confidence interval (margin), the relative error (margin/estimate) and the normalised sensitivity $S_j=2(\bm{J}^T\bm{J})_{jj}\,p_j^2/\mathrm{SSE}$, such that a relative perturbation $\varepsilon$ of $p_j$ increases the sum of squared errors by a factor $1+\tfrac12 S_j\varepsilon^2$.
+This estimator is not applicable to step~2, which includes the storage modulus: the fast branch is identified by a single curve, whose contribution to the score vanishes at the optimum, and its variance would be spuriously close to zero.
+The intervals of step~2 are therefore obtained by bootstrap, with 200 replicates in which the eleven cycles are resampled with replacement and the storage modulus is multiplied by a log-normal factor of 10\% standard deviation. This is an assumed batch-to-batch scatter, consistent with the difference between both sources in the range they share (see below).
+Table~\ref{tab:calibration} reports the 95\% confidence interval or its half-width (margin), the relative error (margin/estimate) and the normalised sensitivity $S_j=2(\bm{J}^T\bm{J})_{jj}\,p_j^2/\mathrm{SSE}$, such that a relative perturbation $\varepsilon$ of $p_j$ increases the sum of squared errors by a factor $1+\tfrac12 S_j\varepsilon^2$.
 
 \begin{table}[ht]
   \centering
-  \caption{Calibrated parameters of VHB 4910 (two-branch model). Coefficients of determination: $R^2=0.995$ (step~1) and $R^2=0.978$ (step~2).}
+  \caption{Calibrated parameters of VHB 4910. Branches are numbered by decreasing relaxation time. Coefficients of determination: $R^2=0.995$ (step~1) and $R^2=0.975$ on the eleven cycles (step~2).}
   \label{tab:calibration}
-  \begin{tabular}{l c r r}
+  \small
+  \begin{tabular}{l c c r r}
     \toprule
-    Parameter & Estimate $\pm$ margin (95\%) & Rel.\ error [\%] & Sensitivity \\
+    Parameter & Estimate & 95\% interval & Rel.\ err.\ [\%] & Sensitivity \\
     \midrule
-    \multicolumn{4}{l}{\textit{Step 1: Equilibrium term (neo-Hookean)}} \\
-    $\mu_e$ [kPa]  & $13.4 \pm 0.09$ &  0.7 & 1278.6 \\
+    \multicolumn{5}{l}{\textit{Step 1: Equilibrium term (neo-Hookean)}} \\
+    $\mu_e$ [kPa]  & $13.4$  & $\pm\,0.09$      & 0.7  & 1278.6 \\
     \midrule
-    \multicolumn{4}{l}{\textit{Step 2: Non-equilibrium terms (neo-Hookean branches)}} \\
-    $\mu_1$ [kPa]  & $11.1 \pm 2.9$  & 26.1 & 45.9 \\
-    $\tau_1$ [s]   & $152 \pm 80$    & 52.7 &  5.3 \\
-    $\mu_2$ [kPa]  & $30.5 \pm 3.6$  & 11.7 & 19.8 \\
-    $\tau_2$ [s]   & $7.07 \pm 2.0$  & 28.0 & 13.0 \\
+    \multicolumn{5}{l}{\textit{Step 2: Non-equilibrium terms (neo-Hookean branches)}} \\
+    $\mu_1$ [kPa]  & $11.5$  & [$8.0$, $15.0$]  & 30.4 & 78.6 \\
+    $\tau_1$ [s]   & $161$   & [$125$, $192$]   & 20.9 &  7.4 \\
+    $\mu_2$ [kPa]  & $21.2$  & [$15.4$, $28.0$] & 29.6 & 42.7 \\
+    $\tau_2$ [s]   & $7.34$  & [$5.67$, $9.64$] & 27.0 & 13.6 \\
+    $\mu_3$ [kPa]  & $66.7$  & [$53.2$, $80.2$] & 20.3 & 32.1 \\
+    $\tau_3$ [s]   & $0.461$ & [$0.428$, $0.490$] & 6.7 & 20.5 \\
     \bottomrule
   \end{tabular}
 \end{table}
 
+\paragraph{Consistency of the data sources.}
+The two sources come from different laboratories and batches, so their compatibility is checked before combining them. For this purpose, a model with two branches is fitted to the cycles alone ($\mu_1=11.1$\,kPa, $\tau_1=152$\,s, $\mu_2=30.5$\,kPa, $\tau_2=7.07$\,s) and evaluated in~\eqref{eq:storage}. Without any adjustment, it reproduces the measured storage modulus between 2\,mHz and 0.1\,Hz with a root mean square error of 9.6\% (dashed line in Figure~\ref{fig:calibration}c). At higher frequencies it saturates at 55\,kPa, and at 1\,Hz it returns half of the measured value. The difference is the contribution of a faster branch, which the rates of~\cite{Hossain2012} do not excite.
+
 \paragraph{Results.}
-The identification returns two branches with well separated relaxation times, a slow one ($\tau_1=152$\,s) and a fast one ($\tau_2=7.1$\,s), which span the time scales probed by the tests (Table~\ref{tab:calibration}).
-Figure~\ref{fig:calibration} shows that the model captures the rate dependence, the hysteresis and the residual stretch after unloading, both across loading rates and across stretch amplitudes. The largest deviation, about 10\% of the peak stress at $\lambda_{\max}=2.5$, is attributable to the neo-Hookean equilibrium term, deliberately kept to limit the model to five parameters.
+The joint identification returns three well separated relaxation times, $\tau_1=161$\,s, $\tau_2=7.3$\,s and $\tau_3=0.46$\,s (Table~\ref{tab:calibration}), and extends the calibrated range to 1\,Hz.
+Figure~\ref{fig:calibration} shows that the model captures the rate dependence, the hysteresis and the residual stretch after unloading, both across loading rates and across stretch amplitudes, together with the storage modulus (root mean square error of 3.2\%).
+The root mean square error of each cycle lies between 2\% and 7\% of its peak stress. The largest pointwise deviation, 13\% of the peak stress, occurs at $\lambda_{\max}=1.5$ and $\dot\lambda=0.01\,\mathrm{s^{-1}}$.
 
 \begin{figure}[ht]
   \centering
-  \begin{subfigure}[t]{0.49\textwidth}\centering
-    \includegraphics[width=\linewidth]{figures/calibration_fixed_stretch.pdf}
-    \caption{$\lambda_{\max}=2.0$; $\dot\lambda=0.01,\,0.03,\,0.05\,\mathrm{s^{-1}}$.}
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \includegraphics[width=\linewidth]{figures/VHB49/three_branches/calibration_fixed_stretch.pdf}
+    \caption{$\lambda_{\max}=2.0$, three rates.}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.49\textwidth}\centering
-    \includegraphics[width=\linewidth]{figures/calibration_fixed_rate.pdf}
-    \caption{$\dot\lambda=0.03\,\mathrm{s^{-1}}$; maximum strains of 50, 100 and 150\,\% ($\lambda_{\max}=1.5,\,2.0,\,2.5$).}
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \includegraphics[width=\linewidth]{figures/VHB49/three_branches/calibration_fixed_rate.pdf}
+    \caption{$\dot\lambda=0.03\,\mathrm{s^{-1}}$, three strains.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \includegraphics[width=\linewidth]{figures/VHB49/three_branches/calibration_storage_modulus.pdf}
+    \caption{Storage modulus at 23\,$^\circ$C.}
   \end{subfigure}
-  \caption{Calibrated model (lines) versus experimental data~\cite{Hossain2012} (markers) for uniaxial loading--unloading cycles of VHB 4910.}
+  \caption{Calibrated model (solid lines) versus experimental data (markers): (a,\,b)~uniaxial loading--unloading cycles~\cite{Hossain2012}; (c)~storage modulus~\cite{Molberg2009}, with the 95\% interval of the bootstrap (shaded) and, as a reference, the two-branch model fitted to the cycles alone (dashed).}
   \label{fig:calibration}
 \end{figure}
 
-\paragraph{Number of branches.}
-Figure~\ref{fig:uncertainty} propagates the parameter uncertainty to the predicted response: 100 parameter sets are sampled from $\mathcal{N}(\bm{p}^*,\bm{\Sigma})$ and evaluated on the test at $\lambda_{\max}=2.0$ and $\dot\lambda=0.03\,\mathrm{s^{-1}}$.
-With two branches the ensemble stays within a narrow band around the measured cycle. Adding a third branch leaves the fit unchanged ($R^2=0.977$ in both cases, loss reduction of 0.1\%) but scatters the ensemble over the whole stress range: the relative errors of the relaxation times grow from 28--53\% to 438\% and 1180\%, and the swarm returns a negative shear modulus for one of the branches, outside the admissible range of the model. The additional parameters are therefore not identifiable from the available data, and the two-branch model is the richest one supported by the experiments.
+\paragraph{Identifiability of the branches.}
+Figure~\ref{fig:uncertainty} propagates the parameter uncertainty to the test at $\lambda_{\max}=2.0$ and $\dot\lambda=0.03\,\mathrm{s^{-1}}$ for three combinations of model and data.
+With the cycles alone, two branches are identified~(a), but a third one scatters the ensemble over the whole stress range~(b): the relative errors of the relaxation times grow from 28--53\% to 438\% and 1180\%, and the optimum contains a negative shear modulus, outside the admissible range of the model.
+Adding the storage modulus makes the three branches identifiable~(c), with relative errors below 31\% in all the parameters (Table~\ref{tab:calibration}).
+The band in~(c) is wider than in~(a) during loading because it also includes the assumed scatter of 10\% in the storage modulus.
 
 \begin{figure}[ht]
   \centering
-  \begin{subfigure}[t]{0.49\textwidth}\centering
+  \begin{subfigure}[t]{0.32\textwidth}\centering
     \includegraphics[width=\linewidth]{figures/uncertainty_2_branches.pdf}
-    \caption{Two branches ($n_\textrm{Maxw}=2$).}
+    \caption{Two branches, cycles.}
   \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.49\textwidth}\centering
+  \begin{subfigure}[t]{0.32\textwidth}\centering
     \includegraphics[width=\linewidth]{figures/uncertainty_3_branches.pdf}
-    \caption{Three branches ($n_\textrm{Maxw}=3$).}
+    \caption{Three branches, cycles.}
+  \end{subfigure}\hfill
+  \begin{subfigure}[t]{0.32\textwidth}\centering
+    \includegraphics[width=\linewidth]{figures/VHB49/three_branches/uncertainty_3_branches.pdf}
+    \caption{Three branches, cycles and $G'$.}
   \end{subfigure}
-  \caption{Propagation of the parameter uncertainty (100 samples, shaded) for $\lambda_{\max}=2.0$ and $\dot\lambda=0.03\,\mathrm{s^{-1}}$; optimal model (solid line) and experimental data (markers).}
+  \caption{Propagation of the parameter uncertainty for $\lambda_{\max}=2.0$ and $\dot\lambda=0.03\,\mathrm{s^{-1}}$: optimal model (solid line), 100 samples (shaded) and experimental data (markers). The samples are drawn from $\mathcal{N}(\bm{p}^*,\bm{\Sigma})$ in (a,\,b) and from the bootstrap replicates in~(c).}
   \label{fig:uncertainty}
 \end{figure}
 
+\paragraph{Range of validity.}
+The storage modulus of VHB grows steadily with frequency, without a plateau, so the fast branch is an effective one for the calibrated range and depends on its upper limit: $\tau_3$ is 0.73, 0.46 and 0.28\,s when the data are cut at 0.5, 1 and 2\,Hz, respectively. The limit of 1\,Hz assigns one branch to each decade of frequency. In contrast, $\tau_3$ remains between 0.45 and 0.47\,s when any of the cycles is left out or when the storage modulus is scaled by $\pm20\%$.
+Above 1\,Hz the model underestimates the stiffness of the material. Moreover, the fast branch is identified at small strain, and its use at large strain and high rate is an extrapolation.
+
 \paragraph{Reproducibility.}
-The whole section is produced by the script \texttt{calibration/VHB49/Calibration.jl} of the repository~\cite{Repo} from the CSV data distributed with it, using Julia~1.12, HyperCalibration.jl~v0.0.3 and HyperFEM.jl~v0.0.6~\cite{HyperFEM}. It runs in about a minute on a laptop and returns the values of Table~\ref{tab:calibration} in every run.
-
-% ---------------------------------------------------------------------
-\subsection{Alternative dataset (preliminary)}\label{sec:calibration-liao}
-% ---------------------------------------------------------------------
-
-\paragraph{Motivation and data.}
-The rates of~\cite{Hossain2012} ($\dot\lambda\le0.05\,\mathrm{s^{-1}}$) only identify slow branches, and the resulting viscous dissipation in the membrane of Section~\ref{sec:example} is small (4\% of the injected energy after 1\,s).
-As a first step towards a more dissipative calibration, the same procedure is applied to the VHB 4910 tests of~\cite{Liao2020} at room temperature (293\,K), which reach $\dot\lambda=0.1\,\mathrm{s^{-1}}$.
-The dataset is incomplete: $\lambda_{\max}=2$ and $3$ are only available at the highest rate, and the unloading branch at $\lambda_{\max}=2$ is only partially digitised. The values below are therefore provisional and will be replaced once the remaining records are included.
-
-\paragraph{Results.}
-Table~\ref{tab:calibration-liao} reports the parameters for two and three branches, identified with the same model, loss function and uncertainty estimator as above (and the same fixed seed).
-
-\begin{table}[ht]
-  \centering
-  \caption{Provisional parameters of VHB 4910 calibrated with the 293\,K data of~\cite{Liao2020}. Branches are numbered by increasing relaxation time. Coefficients of determination: $R^2=0.938$ (step~1), $R^2=0.988$ (two branches) and $R^2=0.991$ (three branches).}
-  \label{tab:calibration-liao}
-  \small
-  \begin{tabular}{l c r c r}
-    \toprule
-    & \multicolumn{2}{c}{Two branches} & \multicolumn{2}{c}{Three branches} \\
-    \cmidrule(lr){2-3}\cmidrule(lr){4-5}
-    Parameter & Estimate $\pm$ margin & Rel.\ err.\ [\%] & Estimate $\pm$ margin & Rel.\ err.\ [\%] \\
-    \midrule
-    \multicolumn{5}{l}{\textit{Step 1: Equilibrium term (neo-Hookean)}} \\
-    $\mu_e$ [kPa]  & \multicolumn{4}{c}{$16.9 \pm 1.7$ \quad (10.3\%)} \\
-    \midrule
-    \multicolumn{5}{l}{\textit{Step 2: Non-equilibrium terms (neo-Hookean branches)}} \\
-    $\mu_1$ [kPa]  & ---             & ---  & $70 \pm 320$     & 457 \\
-    $\tau_1$ [s]   & ---             & ---  & $0.20 \pm 1.3$   & 681 \\
-    $\mu_2$ [kPa]  & $36.8 \pm 4.9$  & 13.4 & $35.3 \pm 17$    & 48.8 \\
-    $\tau_2$ [s]   & $9.32 \pm 4.9$  & 52.9 & $5.29 \pm 2.6$   & 49.0 \\
-    $\mu_3$ [kPa]  & $12.2 \pm 4.8$  & 39.7 & $17.6 \pm 3.2$   & 18.3 \\
-    $\tau_3$ [s]   & $265 \pm 240$   & 89.8 & $140 \pm 36$     & 25.7 \\
-    \midrule
-    $\mu_0=\mu_e+\sum_i\mu_i$ [kPa] & $65.9$ & & $139.8$ & \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\begin{figure}[ht]
-  \centering
-  \begin{subfigure}[t]{0.32\textwidth}\centering
-    \includegraphics[width=\linewidth]{figures/VHB49/liao2020_equilibrium.pdf}
-    \caption{Quasi-static (step 1).}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.32\textwidth}\centering
-    \includegraphics[width=\linewidth]{figures/VHB49/liao2020_fixed_stretch.pdf}
-    \caption{$\lambda_{\max}=4$, three rates.}
-  \end{subfigure}\hfill
-  \begin{subfigure}[t]{0.32\textwidth}\centering
-    \includegraphics[width=\linewidth]{figures/VHB49/liao2020_fixed_rate.pdf}
-    \caption{$\dot\lambda=0.1\,\mathrm{s^{-1}}$; $\lambda_{\max}=2,\,3,\,4$.}
-  \end{subfigure}
-  \caption{Two-branch model of Table~\ref{tab:calibration-liao} (lines) versus the 293\,K data of~\cite{Liao2020} (markers).}
-  \label{fig:calibration-liao}
-\end{figure}
+{\sloppy
+The calibration is produced by the script \texttt{calibration/\allowbreak VHB49/\allowbreak Calibration\_3branches.jl} of the repository~\cite{Repo} from the CSV data distributed with it, using Julia~1.12, HyperCalibration.jl~v0.0.3 and HyperFEM.jl~v0.2.0~\cite{HyperFEM}. It runs in about four minutes. The fits to the cycles alone come from the script \texttt{Calibration.jl} of the same folder, with \texttt{N\_BRANCHES} set to 2 and 3.\par}
 
 % =====================================================================
 \section{Numerical example}\label{sec:example}
@@ -250,7 +230,7 @@ The example is produced by the script \texttt{simulation/\allowbreak ViscoTimeIn
 \begin{thebibliography}{9}
 \small
 \bibitem{Hossain2012} M.~Hossain, D.~K.~Vu, P.~Steinmann, Experimental study and numerical modelling of VHB 4910 polymer, \emph{Comput.\ Mater.\ Sci.} 59 (2012) 65--74. \href{https://doi.org/10.1016/j.commatsci.2012.02.027}{doi:10.1016/j.commatsci.2012.02.027}.
-\bibitem{Liao2020} Z.~Liao, M.~Hossain, X.~Yao, M.~Mehnert, P.~Steinmann, On thermo-viscoelastic experimental characterization and numerical modelling of VHB polymer, \emph{Int.\ J.\ Non-Linear Mech.} 118 (2020) 103263. \href{https://doi.org/10.1016/j.ijnonlinmec.2019.103263}{doi:10.1016/j.ijnonlinmec.2019.103263}.
+\bibitem{Molberg2009} M.~Molberg, Y.~Leterrier, C.~J.~G.~Plummer, C.~Walder, C.~L\"owe, D.~M.~Opris, F.~A.~N\"uesch, S.~Bauer, J.-A.~E.~M\aa nson, Frequency dependent dielectric and mechanical behavior of elastomers for actuator applications, \emph{J.\ Appl.\ Phys.} 106 (5) (2009) 054112. \href{https://doi.org/10.1063/1.3211957}{doi:10.1063/1.3211957}.
 \bibitem{WPD} A.~Rohatgi, WebPlotDigitizer v5.2, \url{https://automeris.io}.
 \bibitem{Optim} P.~K.~Mogensen, A.~N.~Riseth, Optim: A mathematical optimization package for Julia, \emph{J.\ Open Source Softw.} 3 (24) (2018) 615.
 \bibitem{Cameron2015} A.~C.~Cameron, D.~L.~Miller, A practitioner's guide to cluster-robust inference, \emph{J.\ Hum.\ Resour.} 50 (2) (2015) 317--372.
