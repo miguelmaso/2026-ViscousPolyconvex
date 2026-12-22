@@ -1,3 +1,7 @@
+# VHB 4910, two viscous branches calibrated with the loading-unloading cycles of Hossain, Vu & Steinmann (2012)
+# only. Simple model kept for the record: the reference calibration is Calibration_3branches.jl.
+# With N_BRANCHES = 3 it shows that these cycles alone do not identify a third branch.
+
 using Revise
 using HyperFEM, HyperCalibration
 using CSV, Optim, Random
@@ -16,28 +20,22 @@ default(
 Random.seed!(1234)
 
 
-## Configuration: EPU40, Hossain, Navaratne & Perić (2020), see data/EPU40/README.md
+## Configuration, see data/README.md
 
-const MATERIAL    = "EPU40"
+const MATERIAL    = "VHB49"
 const DATA_DIR    = joinpath(@__DIR__, "data")
-const FIG_DIR     = mkpath(joinpath(@__DIR__, "../../latex/figures", MATERIAL))
-const UNITS       = "MPa"
-const UNITS_SCALE = 1e-6
+const FIG_DIR     = mkpath(joinpath(@__DIR__, "../../latex/figures", MATERIAL, "cycles_only"))
+const UNITS       = "kPa"
+const UNITS_SCALE = 1e-3
 
-# Equilibrium component. The multi-step relaxation data (id 2) reach λ = 5 and are
-# concave in nominal stress, which a neo-Hookean term cannot follow.
-build_equilibrium(μ1, μ2) = MooneyRivlin3D(μ1=μ1, μ2=μ2, λ=0.0)
-const EQUIL_NAMES = ["μ1", "μ2"]
-const EQUIL_SEED  = [5e5, 5e5]
+# Equilibrium component
+build_equilibrium(μ) = NeoHookean3D(μ=μ, λ=0.0)
+const EQUIL_NAMES = ["μ"]
+const EQUIL_SEED  = [1e4]
 
 # Non-equilibrium branches (μ, τ)
-const N_BRANCHES  = 1
-const BRANCH_SEED = [5e5, 1.0]
-
-# Plots
-const QS_PLOT        = [1 => "Quasi-static", 2 => "Multi-step relaxation"]  # id => label
-const FIXED_STRETCH  = 3.0     # λmax of the fixed-stretch subset
-const FIXED_RATE     = 0.128   # rate of the fixed-rate subset
+const N_BRANCHES  = 2
+const BRANCH_SEED = [1e4, 1.0]
 
 const XLABEL = "Stretch λ [-]"
 const YLABEL = "Nominal stress $(L"P_{11}") [$(UNITS)]"
@@ -45,8 +43,8 @@ const YLABEL = "Nominal stress $(L"P_{11}") [$(UNITS)]"
 
 ## Load data
 
-quasi_static_set = CSV.read(joinpath(DATA_DIR, "quasi-static.csv"), UniaxialQuasiStaticTest)
-cyclic_loading_set = CSV.read(joinpath(DATA_DIR, "cyclic-loading.csv"), UniaxialCyclicLoadingTest)
+quasi_static_set = CSV.read(joinpath(DATA_DIR, "Hossain_2012/quasi-static.csv"), UniaxialQuasiStaticTest)
+cyclic_loading_set = CSV.read(joinpath(DATA_DIR, "Hossain_2012/cyclic-loading.csv"), UniaxialCyclicLoadingTest)
 
 sort!(quasi_static_set, by = r -> r.id)
 sort!(cyclic_loading_set, by = r -> rate(r))
@@ -78,18 +76,18 @@ p0 = repeat(BRANCH_SEED, N_BRANCHES)                      # Initial seed
 
 f(p) = normalized_mse(build_visco, p, cyclic_loading_set)
 
-noneq_opt = optimize(f, p0, ParticleSwarm(), Optim.Options(iterations=1_000))
+noneq_opt = optimize(f, p0, ParticleSwarm())
 noneq_result = CalibrationResult(build_visco, Optim.minimizer(noneq_opt), cyclic_loading_set)
 
 display(parameter_stats(noneq_result, names=pn))
 let p = plot(xlabel=XLABEL, ylabel=YLABEL)
-  subset = filter(r -> max_stretch(r) ≈ FIXED_STRETCH, cyclic_loading_set)
+  subset = filter(r -> abs(max_stretch(r) - 2) < 0.1, cyclic_loading_set)
   plot!(noneq_result, subset, units_scale=UNITS_SCALE, labels=pretty_labels(rate, subset))
   display(p)
   savefig(p, joinpath(FIG_DIR, "calibration_fixed_stretch.pdf"))
 end
 let p = plot(xlabel=XLABEL, ylabel=YLABEL)
-  subset = filter(r -> rate(r) ≈ FIXED_RATE, cyclic_loading_set)
+  subset = filter(r -> rate(r) ≈ 0.03, cyclic_loading_set)
   plot!(noneq_result, subset, units_scale=UNITS_SCALE, labels=pretty_labels(max_stretch, subset))
   display(p)
   savefig(p, joinpath(FIG_DIR, "calibration_fixed_rate.pdf"))
@@ -101,8 +99,8 @@ end
 rand_params = sample_parameters(noneq_result)
 models = map(splat(build_visco), eachcol(rand_params))
 
-let p = plot(xlabel=XLABEL, ylabel=YLABEL, ylims=:auto)
-  experiment = only(filter(r -> max_stretch(r) ≈ FIXED_STRETCH && rate(r) ≈ FIXED_RATE, cyclic_loading_set))
+let p = plot(xlabel=XLABEL, ylabel=YLABEL, ylims=(-3, 63), yticks=0:10:60)  # same axes as in Calibration_3branches.jl
+  experiment = only(filter(r -> abs(max_stretch(r) -2.0) < 0.1 && rate(r) ≈ 0.03, cyclic_loading_set))
   plot!(models, experiment, color=1, alpha=0.05, label=false, units_scale=UNITS_SCALE)
   plot!(noneq_result, experiment, color=[1 :black], label=["Model" "Data"], units_scale=UNITS_SCALE)
   display(p)

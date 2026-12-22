@@ -135,11 +135,11 @@ The band in~(c) is wider than in~(a) during loading because it also includes the
 \begin{figure}[ht]
   \centering
   \begin{subfigure}[t]{0.32\textwidth}\centering
-    \includegraphics[width=\linewidth]{figures/uncertainty_2_branches.pdf}
+    \includegraphics[width=\linewidth]{figures/VHB49/cycles_only/uncertainty_2_branches.pdf}
     \caption{Two branches, cycles.}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.32\textwidth}\centering
-    \includegraphics[width=\linewidth]{figures/uncertainty_3_branches.pdf}
+    \includegraphics[width=\linewidth]{figures/VHB49/cycles_only/uncertainty_3_branches.pdf}
     \caption{Three branches, cycles.}
   \end{subfigure}\hfill
   \begin{subfigure}[t]{0.32\textwidth}\centering
@@ -156,7 +156,7 @@ Above 1\,Hz the model underestimates the stiffness of the material. Moreover, th
 
 \paragraph{Reproducibility.}
 {\sloppy
-The calibration is produced by the script \texttt{calibration/\allowbreak VHB49/\allowbreak Calibration\_3branches.jl} of the repository~\cite{Repo} from the CSV data distributed with it, using Julia~1.12, HyperCalibration.jl~v0.0.3 and HyperFEM.jl~v0.2.0~\cite{HyperFEM}. It runs in about four minutes. The fits to the cycles alone come from the script \texttt{Calibration.jl} of the same folder, with \texttt{N\_BRANCHES} set to 2 and 3.\par}
+The calibration is produced by the script \texttt{calibration/\allowbreak VHB49/\allowbreak Calibration\_3branches.jl} of the repository~\cite{Repo} from the CSV data distributed with it, using Julia~1.12, HyperCalibration.jl~v0.0.3 and HyperFEM.jl~v0.2.0~\cite{HyperFEM}. It runs in about four minutes. The fits to the cycles alone come from the script \texttt{Calibration\_2branches.jl} of the same folder, with \texttt{N\_BRANCHES} set to 2 and 3.\par}
 
 % =====================================================================
 \section{Numerical example}\label{sec:example}

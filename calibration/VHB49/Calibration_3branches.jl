@@ -25,7 +25,7 @@ const N_STARTS   = 20      # random starting points
 const N_BOOT     = 200     # bootstrap replicates
 const DMA_SCALE  = 0.10    # assumed batch-to-batch scatter of the DMA modulus (log-std)
 
-# Former two-branch calibration, cycles of Hossain et al. (2012) only (Calibration.jl). Fixed values, shown
+# Former two-branch calibration, cycles of Hossain et al. (2012) only (Calibration_2branches.jl). Fixed values, shown
 # as a reference in the storage modulus figure and not used anywhere else.
 const TWO_BRANCHES = (11053.7, 151.68, 30480.1, 7.0731)   # μ₁ [Pa], τ₁ [s], μ₂ [Pa], τ₂ [s]
 
@@ -153,7 +153,7 @@ let f = exp10.(range(-3, 0, length=200)), p = plot(xlabel="Frequency [Hz]", ylab
   savefig(p, joinpath(FIG_DIR, "calibration_storage_modulus.pdf"))
 end
 
-let d = only(filter(d -> abs(max_stretch(d) - 2) < 0.1 && rate(d) ≈ 0.03, cyclic_set)), p = plot(xlabel=XLABEL, ylabel=YLABEL, ylims=(-3, 63), yticks=0:10:60)  # same axes as the figures of Calibration.jl
+let d = only(filter(d -> abs(max_stretch(d) - 2) < 0.1 && rate(d) ≈ 0.03, cyclic_set)), p = plot(xlabel=XLABEL, ylabel=YLABEL, ylims=(-3, 63), yticks=0:10:60)  # same axes as the figures of Calibration_2branches.jl
   for b in first(boot, 100); plot!(p, stretches(d), kPa .* last(experiment_prediction(build_visco(b...), d)), color=1, alpha=0.05, label=false); end
   y, yp = experiment_prediction(model, d)
   plot!(p, stretches(d), kPa .* yp, color=1, label="Model"); scatter!(p, stretches(d), kPa .* y, color=:black, label="Data")
