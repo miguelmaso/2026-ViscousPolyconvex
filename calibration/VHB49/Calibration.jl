@@ -30,7 +30,7 @@ const EQUIL_NAMES = ["μ"]
 const EQUIL_SEED  = [1e4]
 
 # Non-equilibrium branches (μ, τ)
-const N_BRANCHES  = 3
+const N_BRANCHES  = 2
 const BRANCH_SEED = [1e4, 1.0]
 
 const XLABEL = "Stretch λ [-]"
@@ -39,13 +39,13 @@ const YLABEL = "Nominal stress $(L"P_{11}") [$(UNITS)]"
 
 ## Load data
 
-# quasi_static_set = CSV.read(joinpath(DATA_DIR, "Hossain_2012/quasi-static.csv"), UniaxialQuasiStaticTest)
-# cyclic_loading_set = CSV.read(joinpath(DATA_DIR, "Hossain_2012/cyclic-loading.csv"), UniaxialCyclicLoadingTest)
+quasi_static_set = CSV.read(joinpath(DATA_DIR, "Hossain_2012/quasi-static.csv"), UniaxialQuasiStaticTest)
+cyclic_loading_set = CSV.read(joinpath(DATA_DIR, "Hossain_2012/cyclic-loading.csv"), UniaxialCyclicLoadingTest)
 
-quasi_static_set = CSV.read(joinpath(DATA_DIR, "Liao_2020/quasi-static.csv"), UniaxialQuasiStaticTest)
+# quasi_static_set = CSV.read(joinpath(DATA_DIR, "Liao_2020/quasi-static.csv"), UniaxialQuasiStaticTest)
 # cyclic_loading_set = CSV.read(joinpath(DATA_DIR, "Liao_2020/cyclic-loading-293.csv"), UniaxialCyclicLoadingTest)
 # 20 °C + 0 °C shifted by TTS (a_T = 18.9), λ ≤ 2, see data/README.md. It already contains the 20 °C curves.
-cyclic_loading_set = CSV.read(joinpath(DATA_DIR, "Liao_2020/cyclic-loading-tts-293-lambda2.csv"), UniaxialCyclicLoadingTest)
+# cyclic_loading_set = CSV.read(joinpath(DATA_DIR, "Liao_2020/cyclic-loading-tts-293-lambda2.csv"), UniaxialCyclicLoadingTest)
 
 sort!(quasi_static_set, by = r -> r.id)
 sort!(cyclic_loading_set, by = r -> rate(r))
