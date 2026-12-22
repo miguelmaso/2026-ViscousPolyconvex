@@ -159,8 +159,48 @@ Above 1\,Hz the model underestimates the stiffness of the material. Moreover, th
 The calibration is produced by the script \texttt{calibration/\allowbreak VHB49/\allowbreak Calibration\_3branches.jl} of the repository~\cite{Repo} from the CSV data distributed with it, using Julia~1.12, HyperCalibration.jl~v0.0.3 and HyperFEM.jl~v0.2.0~\cite{HyperFEM}. It runs in about four minutes. The fits to the cycles alone come from the script \texttt{Calibration\_2branches.jl} of the same folder, with \texttt{N\_BRANCHES} set to 2 and 3.\par}
 
 % =====================================================================
-\section{Numerical example}\label{sec:example}
+\section{Numerical examples}\label{sec:example}
 % =====================================================================
+
+\subsection{Twisting column}\label{sec:column}
+
+\paragraph{Problem set-up.}
+The twisting column of~\cite{Gil2026}, solved there with finite volumes and smoothed particle hydrodynamics, is reproduced here with finite elements.
+A column of $1\times6\times1\,\mathrm{m^3}$, $\Omega_0=(-0.5,0.5)\times(0,6)\times(-0.5,0.5)$, is fixed at $Y=0$ and free on the rest of its boundary. It is initially undeformed and set in motion by the velocity field
+\begin{equation}
+  \vv_0=\omega_0\sin\!\left(\frac{\pi Y}{2H}\right)\begin{bmatrix}Z\\0\\-X\end{bmatrix},\qquad \omega_0=50\,\mathrm{s^{-1}},\quad H=6\,\mathrm{m}.
+\end{equation}
+No external load is applied, so the initial kinetic energy is the only energy supplied to the system.
+The density is $\rho_0=1100\,\mathrm{kg/m^3}$. The equilibrium response is neo-Hookean with $E=1.4975$\,MPa and $\nu=0.4975$, i.e.\ $\mu_e=0.5$\,MPa and $\kappa=99.83$\,MPa, with the volumetric term $U(J)=\tfrac{\kappa}{2}(J-1)^2$. A single viscous branch is considered, with $\mu_1=1.5$\,MPa and $\tau_1=5$\,ms.
+
+\paragraph{Discretisation.}
+The mesh has $2\times12\times2$ hexahedra with quadratic Lagrangian interpolation ($5\times25\times5$ nodes) and Gauss quadrature exact for polynomials of degree~4.
+Time integration is implicit with $\Delta t=1.41$\,ms up to $t=1$\,s (708 steps), with the midpoint scheme
+\begin{equation}
+  \int_{\Omega_0}\rho_0\,\frac{\vv_{n+1}-\vv_n}{\Delta t}\cdot\delta\uu\dd V
+  +\int_{\Omega_0}\tfrac12(\PK_n+\PK_{n+1}):\nabla_0\delta\uu\dd V=0,
+  \qquad \tfrac12(\vv_n+\vv_{n+1})=\frac{\uu_{n+1}-\uu_n}{\Delta t}.
+\end{equation}
+
+\paragraph{Energy balance.}
+In the absence of external loads, the kinetic energy $K$, the stored energy $\mathcal{E}$ and the accumulated viscous dissipation $D$ must add up to the initial kinetic energy, $K_0=687.5$\,kJ.
+Figure~\ref{fig:column-energy} shows the successive twisting and untwisting of the column: the kinetic energy falls to 21\,kJ at $t=0.28$\,s, when the column reaches its maximum torsion, recovers up to 493\,kJ at $t=0.60$\,s and falls again to 60\,kJ at $t=0.84$\,s.
+The viscous dissipation grows monotonically up to $D=284$\,kJ at $t=1$\,s, 41\% of the initial energy.
+The balance residual $|K+\mathcal{E}+D-K_0|$ stays below 1.9\,kJ, i.e.\ 0.27\% of the initial energy. No numerical dissipation is added by the scheme.
+With half the time step, the maximum residual is 0.43\,kJ and the final dissipation 283.5\,kJ. With a mesh of $1\times6\times1$ elements the final dissipation is 307\,kJ.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/column_energy_balance.pdf}
+  \caption{Twisting column. Energy balance: accumulated dissipation $D$, kinetic energy $K$ and stored energy $\mathcal{E}$ (stacked areas) versus the initial energy, in the absence of external work (dotted line).}
+  \label{fig:column-energy}
+\end{figure}
+
+{\sloppy
+\paragraph{Reproducibility.}
+The example is produced by the script \texttt{simulation/\allowbreak column/\allowbreak ViscoTimeIntegrator-\allowbreak Dirichlet.jl} of the repository~\cite{Repo}, with Julia~1.12, HyperFEM.jl~v0.4.3 and Gridap~v0.20.\par}
+
+\subsection{Square membrane}\label{sec:membrane}
 
 \paragraph{Problem set-up.}
 A square membrane of side $w=200$\,mm and thickness $h=1$\,mm, $\Omega_0=(-w/2,w/2)^2\times(0,h)$, with density $\rho_0=960\,\mathrm{kg/m^3}$, is described by the two-branch model of Table~\ref{tab:calibration}, used as is. Near-incompressibility is enforced by the volumetric term $U(J)=\tfrac{\kappa}{2}(J-1)^2$ with $\kappa=2.5$\,MPa, i.e.\ $\kappa\approx45\,\mu_0$ with $\mu_0=\mu_e+\mu_1+\mu_2=55.0$\,kPa the instantaneous shear modulus; $|J-1|<6\cdot10^{-4}$ throughout the simulation.
@@ -234,6 +274,7 @@ The example is produced by the script \texttt{simulation/\allowbreak ViscoTimeIn
 \bibitem{WPD} A.~Rohatgi, WebPlotDigitizer v5.2, \url{https://automeris.io}.
 \bibitem{Optim} P.~K.~Mogensen, A.~N.~Riseth, Optim: A mathematical optimization package for Julia, \emph{J.\ Open Source Softw.} 3 (24) (2018) 615.
 \bibitem{Cameron2015} A.~C.~Cameron, D.~L.~Miller, A practitioner's guide to cluster-robust inference, \emph{J.\ Hum.\ Resour.} 50 (2) (2015) 317--372.
+\bibitem{Gil2026} A.~J.~Gil, C.~H.~Lee, T.~Richardson, R.~Ortigosa, M.~Mas\'o, S.~Boyaval, J.~Bonet, Symmetrisation and hyperbolicity of large strain viscoelasticity with new distortional energies, in preparation.
 \bibitem{Gridap} F.~Verdugo, S.~Badia, The software design of Gridap: a finite element package based on the Julia JIT compiler, \emph{Comput.\ Phys.\ Commun.} 276 (2022) 108341.
 \bibitem{HyperFEM} HyperFEM.jl, \url{https://github.com/MultiSimOLab/HyperFEM.jl}; HyperCalibration.jl, \url{https://github.com/miguelmaso/HyperCalibration.jl}.
 \bibitem{Repo} \url{https://github.com/miguelmaso/2026-ViscousPolyconvex}.

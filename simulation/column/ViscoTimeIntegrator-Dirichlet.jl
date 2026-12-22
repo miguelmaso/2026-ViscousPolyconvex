@@ -1,12 +1,12 @@
 using Revise
-using HyperFEM, HyperFEM.ComputationalModels.PostMetrics
+using HyperFEM
 using Gridap, Gridap.FESpaces, Gridap.Geometry
 using GridapSolvers, GridapSolvers.NonlinearSolvers
 using Printf
 using Plots
 using JLD2
 
-default(palette = :seaborn_colorblind)
+default(palette = :seaborn_colorblind, fontfamily = "Computer Modern")
 
 
 ## Discrete domain
@@ -26,24 +26,19 @@ end
 
 function build_model(; args...)
 
+  # Material parameters of the twisting column, E = 1.4975 MPa and ν = 0.4975
+
   # Equilibrium branch
-  μe = 13.4e3  # [Pa]
+  μe = 0.5e6     # [Pa]  E / 2(1 + ν)
+  κr = 99.833e6  # [Pa]  E / 3(1 - 2ν)
 
-  # Non-equilibrium branches
-  μ1 = 31.2e3  # [Pa]
-  τ1 = 6.45    # [s]
-  μ2 = 11.6e3  # [Pa]
-  τ2 = 144.1   # [s]
-
-  # Bulk modulus
-  bulk_modulus(μ, ν) = 2/3*(1 - ν)/(1 - 2ν)*μ
-  κr = bulk_modulus(μe + μ1 + μ2, 0.49)
-  # κr = 91.43e3 # [Pa]  ## 2.5e6   # [Pa]
+  # Non-equilibrium branch
+  μ1 = 1.5e6     # [Pa]
+  τ1 = 0.005     # [s]
 
   equilibrium = NeoHookean3D(μ=μe, λ=0.0) + VolumetricEnergy(λ=κr)
   branch_1 = ViscousPolyconvex(μ=μ1, τ=τ1)
-  branch_2 = ViscousPolyconvex(μ=μ2, τ=τ2)
-  viscous_model = GeneralizedMaxwell(equilibrium, branch_1, branch_2)
+  viscous_model = GeneralizedMaxwell(equilibrium, branch_1)
   return viscous_model
 end
 
@@ -105,14 +100,14 @@ function solve_problem(data)
   P_updater(P, F, Fn, A...) = (true, ∂Ψ∂F(F, Fn, A...))
 
   function residual(u, v)  # TODO: convertir en una función del tiempo/Λ
-    ρ₀ = 960.0
+    ρ₀ = 1100.0
     a_mid = 2/Δt^2 * (u - uh⁻) - 2/Δt*υh
     P_mid = 1/2*(∂Ψ∂F ∘ (F ∘ ∇(u)', Fh⁻, Ah...) + Ph⁻)
     ∫( ρ₀ * a_mid · v + ∇(v)' ⊙ P_mid )dΩ
   end
 
   function jacobian(u, du, v)
-    ρ₀ = 960.0
+    ρ₀ = 1100.0
     Da = 2/Δt^2 * du
     DP = 1/2*(∂∂Ψ∂FF ∘ (F ∘ ∇(u)', Fh⁻, Ah...)) ⊙ ∇(du)'
     ∫( ρ₀ * Da · v + ∇(v)' ⊙ DP )dΩ
@@ -124,7 +119,7 @@ function solve_problem(data)
   metrics = NamedTuple(f => Float64[] for f in fields)
 
   function post_metrics!(data, step, time)
-    ρ₀ = 960.0
+    ρ₀ = 1100.0
     b = assemble_vector(v -> residual(uh⁺, v), DirichletFESpace(Vu))[:]
     Δu_dir = get_dirichlet_dof_values(Uu) - get_dirichlet_dof_values(Uu⁻)
     Dvis⁻ = step > 0 ? data.Dvis[end] : 0.0
@@ -198,13 +193,13 @@ end
 ## Problem definition & solve
 
 problem_data = let
-  width = 0.01  # [m]
-  long = 0.06   # [m]
-  ω₀ = 1000.0   # [1/s]
-  velocity₀((X,Y,Z),) = ω₀ * Y / long * VectorValue(Z, 0.0, -X)
+  width = 1.0   # [m]
+  long = 6.0    # [m]
+  ω₀ = 50.0     # [1/s]
+  velocity₀((X,Y,Z),) = ω₀ * sin(π * Y / 2long) * VectorValue(Z, 0.0, -X)
   hrefinement = 2
   prefinement = 2
-  t_end = 0.1
+  t_end = 1.0
   linear_velocity = 0.5width * √2 * ω₀
   Δt = 0.2 * width / (prefinement * hrefinement * linear_velocity)
   @show Δt
@@ -227,4 +222,5 @@ let p = areaplot(metrics.time, [metrics.Dvis metrics.KE metrics.EE], label=["Dis
   plot!(metrics.time, metrics.Wext, label="External", color=:black, lw=3, style=:dot)
   plot!(xlabel="Time [s]", ylabel="Energy [J]", legend=:outertop, legend_column=-1)
   display(p)
+  savefig(p, joinpath(@__DIR__, "../../latex/figures/column_energy_balance.pdf"))
 end
