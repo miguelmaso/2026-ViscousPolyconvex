@@ -175,6 +175,7 @@ The density is $\rho_0=1100\,\mathrm{kg/m^3}$. The equilibrium response is neo-H
 
 \paragraph{Discretisation.}
 The mesh has $2\times12\times2$ hexahedra with quadratic Lagrangian interpolation ($5\times25\times5$ nodes) and Gauss quadrature exact for polynomials of degree~4.
+The nonlinear system of each step is solved by Newton--Raphson with a direct solver within Gridap~\cite{Gridap}.
 Time integration is implicit with $\Delta t=1.41$\,ms up to $t=1$\,s (708 steps), with the midpoint scheme
 \begin{equation}
   \int_{\Omega_0}\rho_0\,\frac{\vv_{n+1}-\vv_n}{\Delta t}\cdot\delta\uu\dd V
@@ -183,7 +184,13 @@ Time integration is implicit with $\Delta t=1.41$\,ms up to $t=1$\,s (708 steps)
 \end{equation}
 
 \paragraph{Energy balance.}
-In the absence of external loads, the kinetic energy $K$, the stored energy $\mathcal{E}$ and the accumulated viscous dissipation $D$ must add up to the initial kinetic energy, $K_0=687.5$\,kJ.
+In the absence of external loads, the kinetic energy $K$, the stored energy $\mathcal{E}$ and the accumulated viscous dissipation $D$,
+\begin{equation}
+  K=\int_{\Omega_0}\tfrac12\rho_0|\vv|^2\dd V,\qquad
+  \mathcal{E}=\int_{\Omega_0}\Psi(\F,\mathcal{A})\dd V,\qquad
+  D=\int_0^t\!\!\int_{\Omega_0}\mathcal{D}\dd V\dd s,
+\end{equation}
+with $\mathcal{A}$ the internal variables of the branches, must add up to the initial kinetic energy, $K_0=687.5$\,kJ.
 Figure~\ref{fig:column-energy} shows the successive twisting and untwisting of the column: the kinetic energy falls to 21\,kJ at $t=0.28$\,s, when the column reaches its maximum torsion, recovers up to 493\,kJ at $t=0.60$\,s and falls again to 60\,kJ at $t=0.84$\,s.
 The viscous dissipation grows monotonically up to $D=284$\,kJ at $t=1$\,s, 41\% of the initial energy.
 The balance residual $|K+\mathcal{E}+D-K_0|$ stays below 1.9\,kJ, i.e.\ 0.27\% of the initial energy. No numerical dissipation is added by the scheme.
@@ -203,68 +210,42 @@ The example is produced by the script \texttt{simulation/\allowbreak column/\all
 \subsection{Square membrane}\label{sec:membrane}
 
 \paragraph{Problem set-up.}
-A square membrane of side $w=200$\,mm and thickness $h=1$\,mm, $\Omega_0=(-w/2,w/2)^2\times(0,h)$, with density $\rho_0=960\,\mathrm{kg/m^3}$, is described by the two-branch model of Table~\ref{tab:calibration}, used as is. Near-incompressibility is enforced by the volumetric term $U(J)=\tfrac{\kappa}{2}(J-1)^2$ with $\kappa=2.5$\,MPa, i.e.\ $\kappa\approx45\,\mu_0$ with $\mu_0=\mu_e+\mu_1+\mu_2=55.0$\,kPa the instantaneous shear modulus; $|J-1|<6\cdot10^{-4}$ throughout the simulation.
-No displacement constraint is prescribed (Figure~\ref{fig:setup}): the membrane is free-floating, so that no work is exchanged through reactions and the energy balance involves the applied load only.
-The load is an out-of-plane traction $\bar{\bm{t}}=\bar t_0\,f(t)\,\bm{e}_3$, $\bar t_0=20$\,Pa, applied on the six faces of the central element, a $w/7\times w/7\times h$ block (peak resultant force $\approx35$\,mN). The pulse $f(t)$ is triangular: it grows linearly from 0 to 1 at $t=0.05$\,s and vanishes for $t\geq0.1$\,s, after which the membrane evolves freely.
-
-\begin{figure}[htb]
-  \centering
-  \includegraphics[width=0.85\linewidth]{figures/membrane_setup.png}
-  \caption{Free-floating square membrane: geometry, $7\times7\times1$ mesh, loaded central patch and time evolution $f(t)$ of the applied traction.}
-  \label{fig:setup}
-\end{figure}
+A square membrane of side $w=200$\,mm and thickness $h=2$\,mm, $\Omega_0=(-w/2,w/2)^2\times(0,h)$, is made of VHB~4910, with density $\rho_0=960\,\mathrm{kg/m^3}$ and the three-branch model of Table~\ref{tab:calibration}, used as is. Near-incompressibility is enforced by the volumetric term $U(J)=\tfrac{\kappa}{2}(J-1)^2$ with $\kappa=5$\,MPa, i.e.\ $\kappa\approx44\,\mu_0$ with $\mu_0=112.9$\,kPa the instantaneous shear modulus.
+As in the previous example, the body is initially undeformed and set in motion by a velocity field,
+\begin{equation}
+  \vv_0=v_0\left[\cos\!\left(\frac{2\pi X}{w}\right)+\cos\!\left(\frac{2\pi Y}{w}\right)\right]\bm{e}_3,\qquad v_0=0.4\,\mathrm{m/s},
+\end{equation}
+which throws the centre and the corners in opposite directions. The membrane is free on its whole boundary and no external load is applied. The mean value of $\vv_0$ is zero, so the centre of mass remains at rest.
 
 \paragraph{Discretisation.}
-The domain is discretised with $7\times7\times1$ hexahedra with quadratic Lagrangian interpolation (2025 degrees of freedom) and Gauss quadrature exact for polynomials of degree~4.
-Time integration is implicit with $\Delta t=1$\,ms up to $t=1$\,s (1000 steps). With the velocity update $\tfrac12(\vv_{n}+\vv_{n+1})=(\uu_{n+1}-\uu_n)/\Delta t$, each step solves
-\begin{equation}
-  \int_{\Omega_0}\rho_0\,\frac{\vv_{n+1}-\vv_n}{\Delta t}\cdot\delta\uu\dd V
-  +\int_{\Omega_0}\PK_{n+1/2}:\nabla_0\delta\uu\dd V
-  =\int_{\Gamma_c}\bar{\bm{t}}(t_{n+1/2})\cdot\delta\uu\dd A,
-\end{equation}
-with $\PK_{n+1/2}=\tfrac12(\PK_n+\PK_{n+1})$, where $\PK_{n+1}=\partial_{\F}\Psi(\F_{n+1};\F_n,\mathcal{A}_n)$ is the algorithmic first Piola--Kirchhoff stress and $\mathcal{A}_n$ the internal variables of the branches, updated by the return mapping at the end of each step.
-The nonlinear system is solved by Newton--Raphson with a direct solver (absolute and relative tolerances $10^{-8}$) within Gridap~\cite{Gridap}.
-
-\paragraph{Energy balance.}
-The kinetic energy $K$, the stored energy $\mathcal{E}$, the accumulated viscous dissipation $D$ and the external work $W_{\mathrm{ext}}$,
-\begin{equation}
-  \begin{gathered}
-  K=\int_{\Omega_0}\tfrac12\rho_0|\vv|^2\dd V,\qquad
-  \mathcal{E}=\int_{\Omega_0}\Psi(\F,\mathcal{A})\dd V,\\
-  D=\int_0^t\!\!\int_{\Omega_0}\mathcal{D}\dd V\dd s,\qquad
-  W_{\mathrm{ext}}=\sum_n\int_{\Gamma_c}\bar{\bm{t}}(t_{n+1/2})\cdot(\uu_{n+1}-\uu_n)\dd A,
-  \end{gathered}
-\end{equation}
-are monitored at every step and must satisfy $K+\mathcal{E}+D=W_{\mathrm{ext}}$.
-Figure~\ref{fig:energy} shows that the pulse contributes $W_{\mathrm{ext}}=220\,\mu$J during $t\le0.1$\,s. Afterwards the membrane is isolated: energy is continuously exchanged between its kinetic and elastic parts, while the dissipation grows monotonically, up to $D=9.1\,\mu$J at $t=1$\,s, 4\% of the injected energy. The balance residual $|K+\mathcal{E}+D-W_{\mathrm{ext}}|$ grows linearly in time and stays below $2.9\,\mu$J, i.e.\ below 1.3\% of the injected energy, over the 1000 steps. It is a discretisation error of second order: dividing $\Delta t$ by two and by four reduces it to $0.95$ and $0.19\,\mu$J, while the dissipation converges to $9.23\,\mu$J. Figure~\ref{fig:energy_5} presents and alternative setup with half length and simulated time up to $5$\,s.
-
-\begin{figure}[htb]
-  \centering
-  \includegraphics[width=0.75\linewidth]{figures/energy_balance.pdf}
-  \caption{Energy balance: accumulated dissipation $D$, kinetic energy $K$ and stored energy $\mathcal{E}$ (stacked areas) versus the external work $W_{\mathrm{ext}}$ (dotted line). The discrepancy of the total energy is a discretisation error.}
-  \label{fig:energy}
-\end{figure}
-
-\begin{figure}[htb]
-  \centering
-  \includegraphics[width=0.75\linewidth]{figures/energy_balance_5s.pdf}
-  \caption{Alternative setup: half dimensions and 5s. Energy balance: accumulated dissipation $D$, kinetic energy $K$ and stored energy $\mathcal{E}$ (stacked areas) versus the external work $W_{\mathrm{ext}}$ (dotted line). The discrepancy of the total energy is a discretisation error.}
-  \label{fig:energy_5}
-\end{figure}
+Only the quarter $X,Y\geq0$ is discretised, with symmetry conditions on the planes $X=0$ and $Y=0$. The mesh has $10\times10\times1$ hexahedra with quadratic Lagrangian interpolation (3843 degrees of freedom). The quadrature and the time integration are those of Section~\ref{sec:column}, with $\Delta t=1$\,ms up to $t=0.6$\,s (600 steps). All energies refer to the whole membrane.
 
 \paragraph{Deformation.}
-Figure~\ref{fig:snapshots} shows the deformed configuration at selected instants. The pulse bends the membrane around the loaded patch; the flexural wave reaches the free edges right after the pulse ends ($t\approx0.1$\,s), the edges oscillate with a deflection of the order of 7\,mm about the mean plane. The relaxation times of the material are much longer than the simulated time, so this oscillation is barely damped. The whole motion is superposed on the rigid-body translation induced by the impulse of the load, with a mean velocity of 4.5\,cm/s.
+Figure~\ref{fig:membrane-snapshots} shows the deformed configuration at selected instants. The corners fold down around the central region until $t\approx0.13$\,s, when the membrane takes the shape of an umbrella. It then unfolds, becomes nearly flat at $t\approx0.27$\,s, and folds in the opposite direction into a bowl, $t\approx0.40$\,s, before opening again. The displacements are of the order of half the side of the membrane, whereas the volume ratio stays within $0.993\leq J\leq1.004$.
 
 \begin{figure}[htb]
   \centering
-  \includegraphics[width=0.85\linewidth]{figures/membrane_snapshots.png}
-  \caption{Deformed configuration at $t=0$, $0.15$ and $0.3$\,s.}
-  \label{fig:snapshots}
+  \includegraphics[width=\linewidth]{figures/membrane_snapshots.png}
+  \caption{Square membrane. Deformed configuration and pressure $p=\tfrac{1}{3J}\PK:\F$ at selected instants.}
+  \label{fig:membrane-snapshots}
+\end{figure}
+
+\paragraph{Energy balance.}
+The initial kinetic energy, $K_0=6.14$\,mJ, is the only energy supplied. Figure~\ref{fig:membrane-energy} shows its exchange with the stored energy: $K$ falls to 0.54\,mJ at the first folding, recovers up to 4.23\,mJ when the membrane is flat, and falls again to 0.41\,mJ at the second folding.
+The dissipation grows monotonically, faster while the membrane is folded, up to $D=2.91$\,mJ at $t=0.6$\,s, 47\% of the initial energy.
+The balance residual $|K+\mathcal{E}+D-K_0|$ stays below 0.044\,mJ, i.e.\ 0.71\% of the initial energy. With half the time step, the maximum residual is 0.014\,mJ and the final dissipation 2.92\,mJ. With a mesh of $8\times8\times1$ elements the final dissipation is 2.87\,mJ.
+The main oscillation has a period of about 0.54\,s, i.e.\ 1.9\,Hz, about twice the highest frequency of the calibration data, 1\,Hz, so the damping of the membrane relies on an extrapolation of the model.
+
+\begin{figure}[htb]
+  \centering
+  \includegraphics[width=0.75\linewidth]{figures/membrane_energy_balance.pdf}
+  \caption{Square membrane. Energy balance: accumulated dissipation $D$, kinetic energy $K$ and stored energy $\mathcal{E}$ (stacked areas) versus the initial energy, in the absence of external work (dotted line).}
+  \label{fig:membrane-energy}
 \end{figure}
 
 {\sloppy
 \paragraph{Reproducibility.}
-The example is produced by the script \texttt{simulation/\allowbreak ViscoTimeIntegrator-\allowbreak Neumann.jl} of the repository~\cite{Repo}, with Julia~1.12, HyperFEM.jl~v0.0.6 and Gridap~v0.19. It writes the VTK snapshots and the energy history, and runs in about ten minutes on a laptop; two independent runs reproduce the energy history of Figure~\ref{fig:energy} to the last bit.\par}
+The example is produced by the script \texttt{simulation/\allowbreak membrane/\allowbreak ViscoTimeIntegrator-\allowbreak Dirichlet.jl} of the repository~\cite{Repo}, with the same versions as the previous example. It also writes the VTK files of the quarter of the membrane every 10\,ms.\par}
 
 % =====================================================================
 \begin{thebibliography}{9}
